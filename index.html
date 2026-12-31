@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Standby, Go!</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#06343a;--deep:#04252a;--ink:#f3fbf6;--soft:#a9cfcb;--cue:#ffd84d;--hot:#ff5d4a;--dark:#10201f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color-scheme:dark;background:radial-gradient(ellipse 70% 60% at 50% 0,#11626a,transparent),var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:hidden}
+main{max-width:1100px;margin:auto;padding:20px 16px 60px}
+h1{font-weight:900;font-size:clamp(44px,11vw,92px);line-height:.95;margin:5vh 0 14px;letter-spacing:-.03em}
+h2{font-size:22px;line-height:1.2;margin:0 0 10px}
+p{margin:0 0 14px;max-width:62ch}.soft{color:var(--soft)}
+button,input,textarea{font:inherit;border-radius:8px;min-height:46px}
+button{border:0;padding:10px 20px;background:var(--hot);color:#240602;font-weight:700;cursor:pointer}
+button.alt{background:#175660;color:var(--ink)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--cue);outline-offset:2px}
+input,textarea{width:100%;border:2px solid #2b7a80;background:var(--deep);color:var(--ink);padding:9px 12px}
+label{display:block;font-weight:500;margin-bottom:12px}
+.panel{background:var(--deep);border-radius:14px;padding:20px;margin-bottom:16px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.code{font-size:64px;font-weight:900;letter-spacing:.08em;line-height:1;color:var(--cue)}
+#qr svg{width:170px;height:170px;background:#fff;border-radius:8px;display:block}
+#msg{position:sticky;top:0;z-index:5;background:var(--hot);color:#240602;font-weight:700;text-align:center;padding:8px 16px}#msg:empty{display:none}
+.people{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:0;list-style:none}
+.people li{background:var(--deep);border-radius:8px;padding:6px 12px;display:flex;gap:8px;align-items:center}
+.people b{color:var(--cue)}.people .off{opacity:.45}.people small{color:var(--soft);font-size:13px}
+.people button{min-height:28px;padding:0 9px;font-size:13px}
+.cue{background:var(--cue);color:var(--dark);border-radius:6px 6px 40px 6px;padding:24px;font-size:clamp(22px,4vw,34px);font-weight:700;line-height:1.25;margin-bottom:18px;box-shadow:0 14px 0 -6px rgba(0,0,0,.3);overflow-wrap:anywhere}
+.cue i{display:inline-block;width:3.2em;border-bottom:4px solid}
+.cue u{text-decoration-thickness:3px;text-underline-offset:5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px;margin-bottom:18px}
+.gel{position:relative;min-height:170px;text-align:left;border-radius:6px;padding:40px 14px 14px;color:var(--dark);font-weight:700;font-size:17px;line-height:1.25;display:flex;align-items:flex-start;overflow-wrap:anywhere}
+.gel::before{content:"";position:absolute;top:12px;left:14px;width:14px;height:14px;border-radius:50%;background:var(--bg)}
+.gel.on{outline:5px solid #fff;transform:translateY(-6px)}
+.gel em{position:absolute;top:8px;right:10px;font-style:normal;font-weight:900;font-size:20px}
+.g0{background:#ff9f8f}.g1{background:#8fe0d4}.g2{background:#ffb84d}.g3{background:#f3a3c7}.g4{background:#a8c8ff}.g5{background:#c9e77a}
+.set{display:grid;gap:10px;padding:14px;border-radius:12px;background:var(--deep);border:0;color:inherit;text-align:left;width:100%;font-weight:700}
+.set span{padding:12px;border-radius:6px;color:var(--dark)}
+@media(max-width:480px){.cards{grid-template-columns:1fr 1fr}.gel{min-height:140px;font-size:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div id="msg" role="status"></div>
+<main>
+<section id="home">
+<h1>Standby, Go!</h1>
+<p>A fill-in-the-blank party game for people who own too much gaff tape. One player calls the cue, everyone else answers with their worst card. For adults, 3 to 12 players.</p>
+<div class="two">
+<form class="panel" id="joinF"><h2>Join a game</h2>
+<label>Your name<input id="jn" maxlength="18" required autocomplete="off"></label>
+<label>Room code<input id="jc" maxlength="4" required autocomplete="off" autocapitalize="characters"></label>
+<button>Join</button></form>
+<form class="panel" id="hostF"><h2>Host a game</h2>
+<label>Your name<input id="hn" maxlength="18" required autocomplete="off"></label>
+<p class="soft">Use a laptop and keep this tab open. Your browser runs the game.</p>
+<div class="row"><button>Create room</button><button type="button" class="alt" id="resume" hidden>Resume last game</button></div></form>
+</div></section>
+
+<section id="lobby" hidden>
+<div class="two">
+<div class="panel"><h2>Room code</h2><div class="code" id="code"></div><p class="soft" id="link" style="margin-top:12px;overflow-wrap:anywhere"></p><div id="qr"></div></div>
+<div class="panel"><h2>Crew</h2><ul class="people" id="crew"></ul>
+<div id="hostBox"><label>Points to win<input id="target" type="number" min="1" max="30" value="7"></label>
+<button id="start">Start the show</button></div><p id="wait" class="soft">Waiting for the host to start.</p></div>
+</div>
+<div class="panel" id="deckBox"><h2>Cards</h2>
+<p class="soft">Paste your own deck or load a .txt file, one card per line. A line with a blank (_) or a question mark at the end becomes a cue card. Every other line becomes an answer card.</p>
+<label>Your cards<textarea id="deckT" rows="6" placeholder="The show was stopped by _.&#10;A suspicious cable"></textarea></label>
+<label>Or load a text file<input type="file" id="deckF" accept=".txt,.csv,text/plain"></label>
+<label class="row"><input type="checkbox" id="mix" checked style="width:24px;min-height:24px"> Include the built-in cards</label>
+<p id="deckN"></p></div>
+</section>
+
+<section id="game" hidden>
+<ul class="people" id="scores"></ul>
+<div class="cue" id="cue"></div>
+<h2 id="status"></h2>
+<div id="table"></div>
+<div class="row" id="acts"></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+/* ---------- Built-in cards. Edit freely: one per line. ---------- */
+const CUES=`The show was delayed forty minutes because of _.
+Standby _. And... go.
+The rider clearly asks for _.
+What's that smell coming from the dimmer room?
+Nobody leaves this building until we find _.
+The new intern was sent to fetch _ and never came back.
+The director's final note: "Love it. But could we have more _?"
+What did we find at the bottom of the cable trunk?
+The venue said they had a full rig. What they had was _.
+I didn't become a technician for the money. I did it for _.
+The haze machine has been refilled with _.
+Why is the band refusing to go on?
+Our insurance no longer covers _.
+In the event of an emergency, the audience will be guided to safety by _.
+What is really holding up that truss?
+The load-out went perfectly until _ met _.
+Tonight's catering: _ served on a bed of _.
+The producer cut the lighting budget and spent it on _.
+What keeps the stage manager awake at night?
+The risk assessment has only one line: "_."
+Forget pyro. The finale now features _.
+What's playing on the front-of-house talkback right now?
+The reviewer gave us two stars and mentioned _ by name.
+My autobiography will be called "Forty Years of _".
+Breaking: touring musical based entirely on _ opens in Aarhus.
+The drummer has been replaced by _.
+What did the truck driver see that he won't talk about?
+The secret to a long marriage in this industry is _.
+The house lights came up and revealed _.
+A good technician carries three things: a torch, a multitool and _.
+Midnight. New Year's Eve. The countdown hits zero and out comes _.
+My New Year's resolution is to give up _ and finally commit to _.
+What's in the unlabelled flight case?
+The client saw it on the internet and now wants _.
+The follow spot operator fell asleep and lit _ for the whole second act.
+After the afterparty, the hotel sent us an invoice for _.
+What does the sound department do all day?
+The show file is corrupted. All that remains is _.
+We don't talk about _. Not since Odense.
+The set designer calls it "a metaphor". I call it _.`.split('\n');
+const ANSWERS=`One single working radio
+A ladder nobody has inspected since 1994
+Crying quietly behind the dimmer racks
+The bass player's emotional support ferret
+Eleven adapters in a row
+A strobe light and poor judgement
+Gaff tape, applied with love
+Gaff tape, applied with rage
+Somebody's uncle who "knows lighting"
+The ghost of a fired stagehand
+A hot dog from an unknown decade
+Unprotected eye contact with a moving light
+A fog machine with abandonment issues
+Lukewarm coffee and a cold stare
+Forty metres of cable tied in one knot
+The wrong end of a forklift
+A tenor stuck in the fly loft
+Pressing the button just to see what happens
+A very moist headset
+The smell of burning dust
+A PowerPoint, in Comic Sans, at full brightness
+Three hours of sleep across four days
+A nude scene nobody asked for
+Confetti in places confetti should never be
+The understudy's understudy
+Flirting over the intercom with the channel open
+A mysterious puddle, stage left
+A lead singer with no indoor voice
+The fire marshal's disappointed sigh
+An aggressively beige colour wash
+Somebody's mum on the guest list
+A sandbag with a name and a backstory
+Doing it live, drunk and in the wrong key
+A trombone full of schnapps
+The phrase "it worked in rehearsal"
+Sexual tension at the monitor desk
+Black trousers with a tragic split
+A swan costume with no ventilation
+A power strip plugged into itself
+Six men arguing about one shackle
+The last clean towel in the building
+A bachelor party that wandered onto the stage
+Tight-fitting harnesses
+Unpaid overtime
+A goat with a backstage pass
+The director's boyfriend's ideas
+Weeping into a warm flight case
+A suspiciously heavy wig
+Interpretive dance about tax returns
+Falling in love with a lorry driver
+One enormous, unlabelled switch
+A mirror ball to the face
+Pickled herring at 4 a.m.
+The deep shame of a missed cue
+A conga line of tired electricians
+An inflatable whale with a slow leak
+Mime, but threatening
+A laser pointed at absolutely everyone
+The sound guy's solo project
+Whispering "nice rig" to a stranger
+A tiny man inside the smoke machine
+Extremely loud crisps
+A kilometre of the wrong cable
+Heavy breathing on channel two
+A corporate gig for a mattress company
+Borrowed underwear
+A hydraulic lift with trust issues
+A folk band that refuses to stop
+Eating the prop food
+Discovering the prop food was not prop food
+A wrench dropped from a great height
+Dancing like the client isn't watching
+A spray tan under ultraviolet light
+Nine energy drinks and a vision
+Full-frontal scaffolding
+The band's third, worse singer
+A dramatic exit into a locked door
+An unsolicited drum solo
+Kissing at midnight, next to the generator
+Champagne in the mixing desk
+Fireworks purchased from a van
+Somebody else's per diem
+A cherry picker and a broken heart
+A haunted lectern
+The mayor, slightly on fire
+Licking a nine-volt battery for fun
+A polite Danish orgy with name tags
+Passing out in the costume rail
+A revolving stage that won't stop revolving
+Tap shoes at a funeral
+The world's saddest glitter cannon
+Making the whole thing magenta
+Oversharing on comms
+A wet T-shirt and a live cable
+An entire choir with food poisoning
+Someone shouting "is this thing on?"
+A cable tie in an intimate place
+The emergency ukulele
+Rubbing haze fluid on it
+A spreadsheet of everyone who has wronged me
+A children's entertainer on parole
+Two moving heads, gently touching
+An encore nobody clapped for
+Pretending to be on the phone
+A horse. A real one. Indoors.
+The accordion incident
+My ex, working front of house
+A budget of four hundred kroner
+Going home with the merch guy
+A clown who will not break character
+The slow, sensual removal of a cable jacket
+Naming your multitool
+A bucket labelled "do not open"
+Climbing something you shouldn't
+Load-in at 5 a.m. on a Sunday
+A magician who only does divorces
+Vigorous coiling
+A karaoke version of the safety briefing
+Being hit on by a hologram
+The intern, promoted to pyrotechnics
+A stage kiss that went on far too long
+Socks full of confetti
+Stealing the good chairs
+A one-man show about cheese
+Blaming video
+Blaming the weather
+Blaming whoever is at lunch
+Doing unspeakable things to a dimmer
+Low-budget nudity
+A seance with the previous crew
+Tactical napping
+A very confident man with no qualifications
+The wrong kind of white powder on the drum riser
+A lukewarm hot tub full of roadies
+Forgetting the main act
+A curtain that sees everything
+Two ducks in a trench coat
+Hand-feeding the lighting designer
+An apology, in the form of a spotlight
+Screaming "BLACKOUT" in a supermarket
+A PA system powered by spite
+Grandma on follow spot
+An illegal amount of tinsel
+Sweat, regret and aluminium
+The safety word, over the PA
+Mounting it upside down and calling it art`.split('\n');
+const HAND=10,PRE='standby-go-x7-';
+
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const store={get(k){try{return JSON.parse(sessionStorage.getItem(k)||localStorage.getItem(k))}catch{return null}},set(k,v,keep){try{(keep?localStorage:sessionStorage).setItem(k,JSON.stringify(v))}catch{}}};
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const need=c=>Math.min(3,Math.max(1,(c.match(/_+/g)||[]).length));
+const say=t=>$('msg').textContent=t||'';
+const me=store.get('sg-me')||Array.from({length:4},()=>rnd(1e9).toString(36)).join('');store.set('sg-me',me);
+let G=null,V=null,peer=null,conn=null,links={},sel=[],round=-1,code='',myName='',seen=0,qrDone=0;
+
+/* ---------- Host: the rules ---------- */
+const P=id=>G.players.find(p=>p.id===id);
+const judge=()=>G.players[G.j];
+const playing=()=>G.players.filter((p,i)=>i!==G.j&&p.hand.length);
+const waitingFor=()=>playing().filter(p=>p.on&&!G.subs.some(s=>s.id===p.id));
+function draw(){if(!G.white.length)G.white=shuffle(G.used.splice(0));return G.white.pop()}
+function fill(p){while(p.hand.length<HAND){const c=draw();if(!c)break;p.hand.push(c)}}
+function deckNow(){
+  const own=$('deckT').value.split(/\r?\n/).map(s=>s.trim().slice(0,240)).filter(Boolean),mix=$('mix').checked;
+  const isCue=l=>l.includes('_')||l.endsWith('?'),uniq=a=>[...new Set(a)];
+  return{black:uniq([...own.filter(isCue),...(mix?CUES:[])]),white:uniq([...own.filter(l=>!isCue(l)),...(mix?ANSWERS:[])])}
+}
+function startGame(){
+  const d=deckNow(),n=G.players.length,min=n*(HAND+2);
+  if(G.players.filter(p=>p.on).length<3)return say('You need at least 3 players.');
+  if(!d.black.length||d.white.length<min)return say(`Not enough cards: ${n} players need at least 1 cue card and ${min} answer cards.`);
+  say();G.allBlack=d.black;G.black=shuffle([...d.black]);G.white=shuffle(d.white);G.used=[];G.subs=[];
+  G.target=Math.min(30,Math.max(1,+$('target').value||7));G.n=0;G.j=rnd(n)-1;
+  G.players.forEach(p=>{p.score=0;p.hand=[];p.swapped=false});nextRound();
+}
+function nextRound(){
+  G.subs.forEach(s=>G.used.push(...s.cards));G.subs=[];G.win=null;
+  for(let i=0;i<G.players.length;i++){G.j=(G.j+1)%G.players.length;if(judge().on)break}
+  if(!G.black.length)G.black=shuffle([...G.allBlack]);
+  G.cue=G.black.pop();G.n++;G.phase='play';G.players.forEach(fill);sync();
+}
+function reveal(){if(G.subs.length){shuffle(G.subs);G.phase='judge'}else nextRound()}
+let grace=0;
+function check(){if(Date.now()>grace&&G.phase==='play'&&G.subs.length&&!waitingFor().length)reveal()}
+function act(id,m){
+  const p=P(id);if(!p||!m)return;const isJ=judge()?.id===id;
+  if(m.t==='play'&&G.phase==='play'&&!isJ&&!G.subs.some(s=>s.id===id)&&Array.isArray(m.c)){
+    const c=[...new Set(m.c)];if(c.length!==need(G.cue)||!c.every(x=>p.hand.includes(x)))return;
+    p.hand=p.hand.filter(x=>!c.includes(x));G.subs.push({id,cards:c});check()
+  }else if(m.t==='swap'&&G.phase==='play'&&!isJ&&!p.swapped&&!G.subs.some(s=>s.id===id)){
+    const old=p.hand;p.hand=[];fill(p);G.used.push(...old);fill(p);p.swapped=true
+  }else if(m.t==='pick'&&G.phase==='judge'&&isJ&&Number.isInteger(m.i)&&G.subs[m.i]){
+    G.win=m.i;const w=P(G.subs[m.i].id);if(w)w.score++;G.phase=w&&w.score>=G.target?'over':'result'
+  }else if(m.t==='next'&&G.phase==='result'&&(isJ||id===me))return nextRound();
+  else return;
+  sync();
+}
+function join(id,name){
+  name=String(name||'').trim().slice(0,18)||'Mystery guest';
+  let p=P(id)||G.players.find(q=>q.id!==me&&(!q.on||Date.now()-(q.seen||0)>6000)&&q.name.toLowerCase()===name.toLowerCase());
+  if(p){delete links[p.id];p.id===id||G.subs.forEach(s=>{if(s.id===p.id)s.id=id});p.id=id;p.on=true;return p}
+  if(G.players.length>=12)return null;
+  let nm=name,k=2;while(G.players.some(q=>q.name.toLowerCase()===nm.toLowerCase()))nm=name+' '+k++;
+  p={id,name:nm,score:0,hand:[],on:true,swapped:false};G.players.push(p);return p
+}
+function viewFor(id){
+  const p=P(id),show=G.phase!=='play'&&G.phase!=='lobby',done=G.phase==='result'||G.phase==='over';
+  return{phase:G.phase,n:G.n,cue:G.cue,target:G.target,win:G.win,hand:p.hand,swapped:p.swapped,sent:G.subs.some(s=>s.id===id),
+    judge:judge()?.id===id,host:id===me,left:G.phase==='play'?waitingFor().length:0,
+    players:G.players.map((q,i)=>({name:q.name,score:q.score,on:q.on,judge:G.phase!=='lobby'&&i===G.j,done:G.subs.some(s=>s.id===q.id),me:q.id===id})),
+    subs:show?G.subs.map(s=>({cards:s.cards,by:done?P(s.id)?.name||'Someone who left':''})):[]}
+}
+function sync(){
+  store.set('sg-host',{G,code,me},true);
+  for(const p of G.players){if(p.id===me)render(viewFor(me));else if(links[p.id]?.open)links[p.id].send({t:'view',v:viewFor(p.id)})}
+}
+function offline(p){p.on=false;if(G.phase==='lobby')G.players=G.players.filter(q=>q!==p);else check();sync()}
+function kick(i){
+  const p=G.players[i];if(!p||p.id===me)return;links[p.id]?.send({t:'bye'});delete links[p.id];
+  G.players.splice(i,1);
+  if(G.phase==='lobby')return sync();
+  const s=G.subs.find(x=>x.id===p.id);G.used.push(...p.hand);
+  if(s&&G.phase==='play'){G.used.push(...s.cards);G.subs=G.subs.filter(x=>x!==s)}
+  const wasJ=i===G.j;if(i<=G.j)G.j--;
+  if(wasJ&&(G.phase==='play'||G.phase==='judge')){G.subs.forEach(x=>P(x.id)?.hand.push(...x.cards));G.subs=[];return nextRound()}
+  check();sync()
+}
+function host(saved){
+  code=saved?saved.code:Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[rnd(24)]).join('');
+  if(saved){G=saved.G;const old=P(saved.me);G.subs.forEach(s=>{if(s.id===saved.me)s.id=me});if(old)old.id=me;G.players.forEach(p=>p.on=p.id===me);grace=Date.now()+20000}
+  else{G={phase:'lobby',players:[],subs:[],j:-1,n:0,target:7};join(me,myName)}
+  openHost();sync();
+}
+function openHost(){
+  peer=new Peer(PRE+code,window.PEER_OPTS||{});
+  peer.on('open',()=>say());
+  peer.on('connection',c=>{let id=null;
+    c.on('data',m=>{
+      if(m?.t==='hi'&&typeof m.id==='string'){if(m.id===me)return;const p=join(m.id,m.name);if(!p)return c.send({t:'full'});id=m.id;links[id]=c;p.seen=Date.now();sync()}
+      else if(id&&links[id]===c){const p=P(id);if(!p)return;p.seen=Date.now();if(!p.on){p.on=true;sync()}if(m?.t==='ping')c.send({t:'pong'});else act(id,m)}
+    });
+    c.on('close',()=>{const p=id&&P(id);if(p&&links[id]===c)offline(p)});
+  });
+  peer.on('disconnected',()=>setTimeout(()=>{if(!peer.destroyed)peer.reconnect()},2000));
+  peer.on('error',e=>{if(e.type==='unavailable-id'){say('Reopening the room…');peer.destroy();setTimeout(openHost,4000)}else if(e.type!=='peer-unavailable')say('Connection trouble: '+e.type+'. Check the internet.')});
+}
+setInterval(()=>{if(!G)return;for(const p of [...G.players])if(p.id!==me&&p.on&&Date.now()-(p.seen||0)>20000)offline(p);const was=G.phase;check();if(G.phase!==was)sync()},5000);
+
+/* ---------- Guest: connect and stay connected ---------- */
+let retry=0,stop=false;
+function dial(){
+  clearTimeout(retry);if(stop)return;if(peer)peer.destroy();say('Connecting…');
+  const mine=peer=new Peer(window.PEER_OPTS||{});seen=Date.now();
+  const again=()=>{if(mine!==peer||stop)return;clearTimeout(retry);retry=setTimeout(dial,3000)};
+  mine.on('open',()=>{conn=mine.connect(PRE+code,{reliable:true});
+    conn.on('open',()=>{say();conn.send({t:'hi',id:me,name:myName})});
+    conn.on('data',m=>{seen=Date.now();
+      if(m.t==='view')render(m.v);
+      else if(m.t==='full'||m.t==='bye'){stop=true;say(m.t==='full'?'That room is full.':'The host removed you from the game.')}});
+    conn.on('close',()=>{if(mine===peer&&!stop){say('Lost the host. Reconnecting…');again()}})});
+  mine.on('error',e=>{say(e.type==='peer-unavailable'?'No room with that code yet. Still trying…':'Connection trouble. Retrying…');again()});
+}
+setInterval(()=>{if(G||!code||stop)return;if(conn?.open)conn.send({t:'ping'});if(Date.now()-seen>15000)dial()},4000);
+const send=m=>G?act(me,m):conn?.open?conn.send(m):say('Not connected. Try again in a moment.');
+
+/* ---------- Drawing ---------- */
+const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt())>>>0;return'g'+h%6};
+function cueHTML(c,cards){let i=0;const out=esc(c).replace(/_+/g,()=>cards?`<u>${esc((cards[i++]||'').replace(/\.$/,''))}</u>`:'<i>&nbsp;</i>');return cards&&!i?out+' <u>'+esc(cards[0])+'</u>':out}
+function render(v){
+  V=v;$('home').hidden=true;const lob=v.phase==='lobby';$('lobby').hidden=!lob;$('game').hidden=lob;
+  if(v.n!==round){sel=[];round=v.n}
+  const kickB=(p,i)=>v.host&&!p.me?`<button class="alt" data-kick="${i}" aria-label="Remove ${esc(p.name)}">Remove</button>`:'';
+  if(lob){
+    $('code').textContent=code;$('hostBox').hidden=$('deckBox').hidden=!v.host;$('wait').hidden=v.host;
+    $('crew').innerHTML=v.players.map((p,i)=>`<li>${esc(p.name)}${p.me?' (you)':''}${kickB(p,i)}</li>`).join('');
+    if(!qrDone){qrDone=1;const web=location.protocol.startsWith('http'),u=location.href.split('#')[0]+'#'+code;
+      $('link').textContent=web?u:'This copy is opened from a file. Put the page online so guests can open it.';
+      if(web&&window.qrcode){const q=qrcode(0,'M');q.addData(u);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:8,scalable:true})}}
+    return}
+  $('scores').innerHTML=v.players.map((p,i)=>`<li class="${p.on?'':'off'}">${esc(p.name)} <b>${p.score}</b><small>${!p.on?'offline':p.judge?'calling the cue':v.phase==='play'?(p.done?'ready':'choosing'):''}</small>${kickB(p,i)}</li>`).join('');
+  const w=v.win!=null?v.subs[v.win]:null,k=need(v.cue);
+  $('cue').innerHTML=cueHTML(v.cue,w?.cards);
+  const J=v.players.find(p=>p.judge)?.name||'The caller';
+  $('status').textContent=v.phase==='play'?(v.judge?`You're calling this one. Waiting for ${v.left} ${v.left===1?'player':'players'}.`:v.sent?`Locked in. Waiting for ${v.left} more.`:!v.hand.length?"You're in from the next round.":k>1?`Pick ${k} cards, in order.`:'Pick your card.')
+    :v.phase==='judge'?(v.judge?'Pick the winner.':`${J} is choosing.`):v.phase==='over'?`${w.by} wins the show!`:`${w.by} takes the point.`;
+  $('table').innerHTML=v.phase==='play'?(v.judge?'':`<div class="cards">${v.hand.map((c,i)=>`<button class="gel ${hue(c)} ${sel.includes(c)?'on':''}" data-card="${i}" aria-pressed="${sel.includes(c)}" ${v.sent?'disabled':''}>${esc(c)}${k>1&&sel.includes(c)?`<em>${sel.indexOf(c)+1}</em>`:''}</button>`).join('')}</div>`)
+    :`<div class="cards">${v.subs.map((s,i)=>`<button class="set" data-sub="${i}" ${v.phase==='judge'&&v.judge?'':'disabled'} style="${v.win===i?'outline:4px solid var(--cue);opacity:1':''}">${s.cards.map(c=>`<span class="${hue(c)}">${esc(c)}</span>`).join('')}${s.by?esc(s.by):''}</button>`).join('')}</div>`;
+  let a='';
+  if(v.phase==='play'&&!v.judge&&!v.sent&&v.hand.length)a+=`<button data-do="play" ${sel.length===k?'':'disabled'}>Go!</button>`+(v.swapped?'':'<button class="alt" data-do="swap">Swap whole hand (once per game)</button>');
+  if(v.phase==='result'&&(v.judge||v.host))a+='<button data-do="next">Next cue</button>';
+  if(v.host&&v.phase==='play')a+='<button class="alt" data-do="force">Stop waiting</button>';
+  if(v.host&&v.phase==='judge'&&!v.judge)a+='<button class="alt" data-do="skip">Skip this round</button>';
+  if(v.host&&v.phase==='over')a+='<button data-do="again">Back to the lobby</button>';
+  $('acts').innerHTML=a;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+  if(d.card){const c=V.hand[d.card],k=need(V.cue);sel=sel.includes(c)?sel.filter(x=>x!==c):k===1?[c]:sel.length<k?[...sel,c]:sel;render(V)}
+  else if(d.sub)send({t:'pick',i:+d.sub});
+  else if(d.kick&&G)kick(+d.kick);
+  else if(d.do==='play')send({t:'play',c:sel});
+  else if(d.do==='swap'){sel=[];send({t:'swap'})}
+  else if(d.do==='next')send({t:'next'});
+  else if(d.do==='force'&&G){reveal();sync()}
+  else if(d.do==='skip'&&G)nextRound();
+  else if(d.do==='again'&&G){G.phase='lobby';G.subs=[];G.players=G.players.filter(p=>p.on);sync()}
+});
+$('joinF').onsubmit=e=>{e.preventDefault();if(!window.Peer)return say('Could not load the connection library. Check the internet and reload.');myName=$('jn').value.trim();code=$('jc').value.trim().toUpperCase();store.set('sg-name',myName);stop=false;dial()};
+$('hostF').onsubmit=e=>{e.preventDefault();if(!window.Peer)return say('Could not load the connection library. Check the internet and reload.');myName=$('hn').value.trim();store.set('sg-name',myName);host()};
+$('start').onclick=startGame;
+const count=()=>{const d=deckNow();$('deckN').textContent=`In play: ${d.black.length} cue cards and ${d.white.length} answer cards.`;store.set('sg-deck',$('deckT').value,true)};
+$('deckT').oninput=$('mix').onchange=count;
+$('deckF').onchange=async e=>{const f=e.target.files[0];if(f){$('deckT').value=await f.text();count()}};
+const old=store.get('sg-host');if(old?.G&&old.G.phase!=='lobby'){$('resume').hidden=false;$('resume').onclick=()=>host(old)}
+$('deckT').value=store.get('sg-deck')||'';count();
+$('jn').value=$('hn').value=store.get('sg-name')||'';
+if(/^#[A-Za-z]{4}$/.test(location.hash))$('jc').value=location.hash.slice(1).toUpperCase();
+}
+</script></body></html>
